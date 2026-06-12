@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reconocimiento de gestos</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+    <button id="btnInicio" onclick="window.location.href='../index.html'">
+        🏠 Volver al Juego
+    </button>
+
+    <h1>Reconocimiento de gestos</h1>
+    <button id="btn-start" onclick="init()">Iniciar cámara</button>
+    
+    <div id="webcam-container"></div>
+    <div id="label-container"></div>
+    <div id="resultado" style="font-size: 24px; font-weight: bold; margin-top: 15px;"></div>    
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+    <script>
+        /****************************************************
+         * URL DEL MODELO
+         ****************************************************/
+        const URL = "./modelo/";
+     
+        /****************************************************
+         * VARIABLES GLOBALES
+         ****************************************************/
+        let model;
+        let webcam;
+        let labelContainer;
+        let maxPredictions;
+        let isCameraActive = false; // Control de seguridad para evitar duplicados
+     
+        /****************************************************
+         * CARGAR MODELO Y CÁMARA
+         ****************************************************/
+        async function init() {
+            if (isCameraActive) return; // Si ya está encendida, frena ejecuciones repetidas
+            
+            const btnStart = document.getElementById("btn-start");
+            btnStart.disabled = true;
+            btnStart.innerText = "Cargando...";
+
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+         
+            try {
+                // Cargar modelo
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+             
+                // Configuración webcam
+                const flip = true;
+                webcam = new tmImage.Webcam(400, 400, flip);
+             
+                // Solicitar acceso a la cámara
+                await webcam.setup();
+             
+                // Iniciar cámara
+                await webcam.play();
+                isCameraActive = true;
+                
+                // Actualizar estado del botón
+                btnStart.innerText = "Cámara Activa";
+             
+                // Limpiar contenedores previos por seguridad
+                const webcamContainer = document.getElementById("webcam-container");
+                webcamContainer.innerHTML = "";
+                webcamContainer.appendChild(webcam.canvas);
+             
+                labelContainer = document.getElementById("label-container");
+                labelContainer.innerHTML = ""; 
+             
+                for(let i = 0; i < maxPredictions; i++){
+                    labelContainer.appendChild(document.createElement("div"));
+                }
+
+                // Iniciar bucle continuo
+                window.requestAnimationFrame(loop);
+
+            } catch (error) {
+                alert("No se pudo acceder a la cámara o no se encontraron los archivos del modelo.");
+                console.error(error);
+                btnStart.disabled = false;
+                btnStart.innerText = "Iniciar cámara";
+            }
+        }
+         
+        /****************************************************
+         * BUCLE DE DETECCIÓN
+         ****************************************************/
+        async function loop() {
+            if (!isCameraActive) return;
+            webcam.update();
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+         
+        /****************************************************
+         * PREDICCIÓN
+         ****************************************************/
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+         
+            let mejorClase = "";
+            let mayorProbabilidad = 0;
+         
+            for(let i = 0; i < maxPredictions; i++){
+                const probabilidad = prediction[i].probability;
+             
+                if(probabilidad > mayorProbabilidad){
+                    mayorProbabilidad = probabilidad;
+                    mejorClase = prediction[i].className;
+                }
+             
+                const resultado = prediction[i].className + ": " + (probabilidad * 100).toFixed(2) + "%";
+                if(labelContainer.childNodes[i]) {
+                    labelContainer.childNodes[i].innerHTML = resultado;
+                }
+            }
+            
+            let mensaje = "";
+         
+            switch(mejorClase){
+                case "pulgar arriba":
+                    mensaje = "👍 Excelente";
+                    break;
+                case "saludo":
+                    mensaje = "👋 Hola";
+                    break;
+                case "paz y amor":
+                    mensaje = "✌️ Paz y Amor";
+                    break;
+                case "no me gusta":
+                    mensaje = "👎 No me gusta"; // Añadido el emoji correspondiente
+                    break;
+                default:
+                    mensaje = "🔍 Esperando un gesto conocido...";
+            }
+         
+            document.getElementById("resultado").innerHTML = mensaje;
+            console.log("Detectado:", mejorClase);
+        }
+    </script>
+</body>
+</html>

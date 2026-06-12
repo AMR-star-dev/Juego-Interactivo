@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reconocimiento de Objetos</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+</head>
+<body>
+
+    <button id="btnInicio" onclick="window.location.href='../index.html'">
+        🏠 Volver al Juego
+    </button>
+
+    <div class="container">
+        <h1>🔍 Escáner de Objetos</h1>
+        <p class="subtitle">Identificación en tiempo real: Teclado, Mochila, Llave, Lentes y Mouse</p>
+
+        <div class="main-content">
+            <div class="webcam-container">
+                <div id="webcam-wrapper">
+                    <div id="loading-spinner">Cargando modelo de IA...</div>
+                    <div id="camera-off-text" style="display: none;">Cámara Apagada</div>
+                </div>
+                <button id="btn-toggle" onclick="toggleCamera()">Apagar Cámara</button>
+            </div>
+
+            <div class="results-container">
+                <h3>📊 Probabilidades</h3>
+                <div id="label-container">
+                    <p style="color: #8898a5; font-style: italic;">Esperando respuesta de la cámara...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        const URL = "./model/";
+        let model, webcam, labelContainer, maxPredictions;
+        let isCameraActive = false;
+        let animationFrameId = null;
+
+        // Función de inicio automático al cargar la ventana
+        async function autoStart() {
+            // Simulamos el comportamiento del botón de encendido directamente
+            await toggleCamera();
+        }
+
+        async function toggleCamera() {
+            const btn = document.getElementById('btn-toggle');
+            
+            if (!isCameraActive) {
+                // --- PROCESO DE ENCENDIDO ---
+                btn.disabled = true;
+                btn.innerText = "Iniciando...";
+                document.getElementById('camera-off-text').style.display = 'none';
+                
+                try {
+                    // Cargar el modelo solo si no está cargado
+                    if (!model) {
+                        document.getElementById('loading-spinner').style.display = 'block';
+                        model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+                        maxPredictions = model.getTotalClasses();
+                        document.getElementById('loading-spinner').style.display = 'none';
+                    }
+
+                    // Configurar e iniciar la webcam (Cámara encendida siempre)
+                    webcam = new tmImage.Webcam(400, 400, true); 
+                    await webcam.setup(); 
+                    await webcam.play();
+                    
+                    const wrapper = document.getElementById("webcam-wrapper");
+                    const oldCanvas = wrapper.querySelector('canvas');
+                    if(oldCanvas) oldCanvas.remove();
+                    
+                    wrapper.appendChild(webcam.canvas);
+                    
+                    // Preparar las barras de progreso estéticas
+                    setupProgressBars();
+
+                    isCameraActive = true;
+                    btn.disabled = false;
+                    btn.innerText = "Apagar Cámara";
+                    btn.className = "btn-danger"; // Estilo pastel para apagado
+                    
+                    loop();
+
+                } catch (error) {
+                    alert("Error al acceder a la cámara. Recuerda usar Live Server de VS Code.");
+                    console.error(error);
+                    btn.disabled = false;
+                    btn.innerText = "Reintentar Inicio";
+                    btn.className = "btn-success";
+                    document.getElementById('camera-off-text').style.display = 'block';
+                    document.getElementById('loading-spinner').style.display = 'none';
+                }
+            } else {
+                // --- PROCESO DE APAGADO ---
+                isCameraActive = false;
+                
+                if (animationFrameId) cancelAnimationFrame(animationFrameId);
+                if (webcam) await webcam.stop();
+                
+                const canvas = document.querySelector("#webcam-wrapper canvas");
+                if (canvas) canvas.remove();
+                
+                document.getElementById('camera-off-text').style.display = 'block';
+                labelContainer = document.getElementById("label-container");
+                labelContainer.innerHTML = '<p style="color: #8898a5; font-style: italic;">Cámara en pausa. Haz clic en Iniciar para reanudar.</p>';
+                
+                btn.innerText = "Iniciar Cámara";
+                btn.className = "btn-success"; // Estilo pastel para encendido
+            }
+        }
+
+        function setupProgressBars() {
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = ""; 
+            for (let i = 0; i < maxPredictions; i++) {
+                const classDiv = document.createElement("div");
+                classDiv.className = "object-row";
+                classDiv.innerHTML = `
+                    <span class="object-name">Cargando...</span>
+                    <div class="progress-bar-background">
+                        <div class="progress-bar-fill" style="width: 0%"></div>
+                    </div>
+                    <span class="object-percentage">0%</span>
+                `;
+                labelContainer.appendChild(classDiv);
+            }
+        }
+
+        async function loop() {
+            if (!isCameraActive) return; 
+            
+            webcam.update(); 
+            await predict();
+            animationFrameId = window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            
+            for (let i = 0; i < maxPredictions; i++) {
+                const className = prediction[i].className;
+                const probability = prediction[i].probability;
+                const percentage = Math.round(probability * 100);
+
+                const row = labelContainer.childNodes[i];
+                if (row) {
+                    row.querySelector('.object-name').innerText = className;
+                    row.querySelector('.object-percentage').innerText = `${percentage}%`;
+                    
+                    const fill = row.querySelector('.progress-bar-fill');
+                    fill.style.width = `${percentage}%`;
+
+                    // Al pasar del 60% se considera una detección activa e ilumina la fila
+                    if (probability > 0.6) {
+                        row.classList.add('detected');
+                        fill.classList.add('active');
+                    } else {
+                        row.classList.remove('detected');
+                        fill.classList.remove('active');
+                    }
+                }
+            }
+        }
+
+        // Ejecución automática al abrir la pestaña
+        window.onload = autoStart;
+    </script>
+</body>
+</html>

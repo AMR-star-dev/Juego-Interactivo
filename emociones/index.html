@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reconocimiento de Emociones</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+</head>
+<body>
+
+    <button id="btnInicio" onclick="window.location.href='../index.html'">
+        🏠 Volver al Juego
+    </button>
+
+    <div class="container">
+        <h1>🎯 Reconocimiento de Emociones</h1>
+        <p class="subtitle">Sistema Inteligente de Análisis Facial en Tiempo Real</p>
+
+        <div class="main-content">
+            <div class="webcam-container">
+                <div id="webcam-wrapper">
+                    <div id="loading-spinner" style="display: none;">Cargando modelo...</div>
+                    <div id="camera-off-text">Cámara Apagada</div>
+                </div>
+                <button id="btn-toggle" onclick="toggleCamera()">Iniciar Cámara</button>
+            </div>
+
+            <div class="results-container">
+                <h3>📊 Estado Emocional</h3>
+                <div id="label-container">
+                    <p style="color: #666; font-style: italic;">Enciende la cámara para ver los resultados</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        const URL = "./model/";
+        let model, webcam, labelContainer, maxPredictions;
+        let isCameraActive = false;
+        let animationFrameId = null;
+
+        // Función principal para alternar entre encendido y apagado
+        async function toggleCamera() {
+            const btn = document.getElementById('btn-toggle');
+            
+            if (!isCameraActive) {
+                // --- PROCESO DE ENCENDIDO ---
+                btn.disabled = true;
+                btn.innerText = "Cargando...";
+                document.getElementById('camera-off-text').style.display = 'none';
+                
+                try {
+                    // Cargar el modelo solo la primera vez que se presiona el botón
+                    if (!model) {
+                        document.getElementById('loading-spinner').style.display = 'block';
+                        model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+                        maxPredictions = model.getTotalClasses();
+                        document.getElementById('loading-spinner').style.display = 'none';
+                    }
+
+                    // Configurar e iniciar la webcam
+                    webcam = new tmImage.Webcam(400, 400, true); 
+                    await webcam.setup(); 
+                    await webcam.play();
+                    
+                    // Limpiar el contenedor e insertar el canvas de la cámara
+                    const wrapper = document.getElementById("webcam-wrapper");
+                    // Remover canvas anteriores si existen
+                    const oldCanvas = wrapper.querySelector('canvas');
+                    if(oldCanvas) oldCanvas.remove();
+                    
+                    wrapper.appendChild(webcam.canvas);
+                    
+                    // Preparar la interfaz de las barras de progreso
+                    setupProgressBars();
+
+                    // Cambiar estado del botón
+                    isCameraActive = true;
+                    btn.disabled = false;
+                    btn.innerText = "Apagar Cámara";
+                    btn.style.backgroundColor = "#e91e63"; // Cambia a color rosa/rojo al encender
+                    
+                    // Iniciar bucle de predicciones
+                    loop();
+
+                } catch (error) {
+                    alert("Error al acceder a la cámara o cargar el modelo.");
+                    console.error(error);
+                    btn.disabled = false;
+                    btn.innerText = "Iniciar Cámara";
+                    document.getElementById('camera-off-text').style.display = 'block';
+                    document.getElementById('loading-spinner').style.display = 'none';
+                }
+            } else {
+                // --- PROCESO DE APAGADO ---
+                isCameraActive = false;
+                
+                // Detener el bucle de animación de TensorFlow
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+                
+                // Detener la webcam física y liberar los recursos del navegador
+                if (webcam) {
+                    await webcam.stop();
+                }
+                
+                // Remover el canvas de la cámara de la pantalla
+                const canvas = document.querySelector("#webcam-wrapper canvas");
+                if (canvas) canvas.remove();
+                
+                // Resetear interfaz visual
+                document.getElementById('camera-off-text').style.display = 'block';
+                labelContainer = document.getElementById("label-container");
+                labelContainer.innerHTML = '<p style="color: #666; font-style: italic;">Enciende la cámara para ver los resultados</p>';
+                
+                // Restaurar botón
+                btn.innerText = "Iniciar Cámara";
+                btn.style.backgroundColor = "#00bcd4"; // Vuelve a su color azul original
+            }
+        }
+
+        function setupProgressBars() {
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = ""; 
+            for (let i = 0; i < maxPredictions; i++) {
+                const classDiv = document.createElement("div");
+                classDiv.className = "emotion-row";
+                classDiv.innerHTML = `
+                    <span class="emotion-name">Cargando...</span>
+                    <div class="progress-bar-background">
+                        <div class="progress-bar-fill" style="width: 0%"></div>
+                    </div>
+                    <span class="emotion-percentage">0%</span>
+                `;
+                labelContainer.appendChild(classDiv);
+            }
+        }
+
+        async function loop() {
+            if (!isCameraActive) return; // Si se apagó, romper el bucle inmediatamente
+            
+            webcam.update(); 
+            await predict();
+            animationFrameId = window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            
+            for (let i = 0; i < maxPredictions; i++) {
+                const className = prediction[i].className;
+                const probability = prediction[i].probability;
+                const percentage = Math.round(probability * 100);
+
+                const row = labelContainer.childNodes[i];
+                if (row) {
+                    row.querySelector('.emotion-name').innerText = className;
+                    row.querySelector('.emotion-percentage').innerText = `${percentage}%`;
+                    
+                    const fill = row.querySelector('.progress-bar-fill');
+                    fill.style.width = `${percentage}%`;
+
+                    if (probability > 0.5) {
+                        fill.classList.add('active');
+                    } else {
+                        fill.classList.remove('active');
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

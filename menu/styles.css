@@ -1,0 +1,191 @@
+/* ==========================================
+   BOTÓN DE RETORNO (ESTILO INTERFAZ IONIZADA)
+   ========================================== */
+#btnInicio {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    padding: 12px 24px;
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #00a8bd;
+    font-size: 0.95rem;
+    font-weight: bold;
+    cursor: pointer;
+    z-index: 9999;
+    box-shadow: 0 4px 15px rgba(0, 229, 255, 0.1);
+    transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+#btnInicio:hover {
+    background: #00e5ff;
+    color: #ffffff;
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(0, 229, 255, 0.35), 
+                0 0 15px rgba(157, 0, 255, 0.15);
+    border-color: #00e5ff;
+}
+
+#btnInicio:active {
+    transform: scale(0.95);
+}
+
+/* ==========================================
+   ESTILOS GENERALES Y CONFIGURACIÓN
+   ========================================== */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    /* Fondo claro con un degradado sutil de gas ionizado */
+    background: radial-gradient(circle at 50% 50%, #f4f7fe 0%, #e3e9f8 100%);
+    color: #2a2c35;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+    position: relative; /* Permite anclar el #btnInicio de forma absoluta a la pantalla */
+}
+
+h1 {
+    margin-bottom: 40px;
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #1a1c24;
+    /* Texto con destello sutil de neón cian */
+    text-shadow: 0px 4px 10px rgba(0, 229, 255, 0.2);
+    text-align: center;
+}
+
+/* ==========================================
+   CONTENEDOR FLEXBOX DEL COVEFLOW
+   ========================================== */
+.coveflow-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    width: 95%;
+    max-width: 1200px;
+    height: 450px;
+    perspective: 1200px; /* Mantiene la profundidad 3D */
+}
+
+/* Tarjetas en reposo: Aspecto de cristal esmerilado translúcido (Glassmorphism) */
+.card {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 28px;
+    padding: 35px 25px;
+    text-align: center;
+    width: 190px;
+    min-width: 170px;
+    opacity: 0.45;
+    transform: scale(0.8) rotateY(20deg);
+    transition: all 0.6s cubic-bezier(0.25, 1, 0.20, 1);
+    /* Sombra suave y etérea */
+    box-shadow: 0 15px 35px rgba(166, 186, 219, 0.3);
+}
+
+.card .icon {
+    font-size: 4.5rem;
+    margin-bottom: 15px;
+    /* Filtro para dar un aspecto de plasma ionizado a los emojis */
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+    transition: transform 0.4s ease;
+}
+
+.card h2 {
+    margin: 10px 0 5px 0;
+    font-size: 1.4rem;
+    color: #3f4656;
+    font-weight: 600;
+}
+
+.card p {
+    font-size: 0.95rem;
+    color: #788296;
+    margin: 0;
+}
+
+/* ==========================================
+   🧪 CLASE DINÁMICA .central: Efecto de Sobrecarga Ionizada
+   ========================================== */
+.card.central {
+    opacity: 1;
+    /* Transición tridimensional limpia hacia el frente */
+    transform: scale(1.25) translateZ(60px) rotateY(0deg);
+    background: #ffffff;
+    
+    /* Borde reactivo de plasma Cian/Violeta */
+    border: 2px solid #00e5ff; 
+    
+    /* Efecto de luminiscencia ionizada doble (Glow interior y exterior) */
+    box-shadow: 0 20px 50px rgba(0, 229, 255, 0.35), 
+                0 0 30px rgba(157, 0, 255, 0.15),
+                inset 0 0 15px rgba(0, 229, 255, 0.1);
+    z-index: 10;
+}
+
+/* Animación sutil de respiración eléctrica en la tarjeta activa */
+.card.central .icon {
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.6));
+}
+
+.card.central h2 {
+    color: #00b4cc; /* Tono cian cargado */
+}
+
+/* ==========================================
+   CAJA DE LA CÁMARA WEB
+   ========================================== */
+.camera-box {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 200px;
+    height: 150px;
+    border-radius: 18px;
+    overflow: hidden;
+    /* Borde ionizado a juego con la interfaz */
+    border: 3px solid #00e5ff;
+    box-shadow: 0 10px 30px rgba(0, 229, 255, 0.2);
+    background: #000;
+}
+
+/* Espejo */
+#webcam, #canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(-1); 
+}
+
+/* ==========================================
+   BARRA DE ESTADO: Notificación tipo burbuja de laboratorio
+   ========================================== */
+#status {
+    margin-top: 40px;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: #00a8bd;
+    /* Degradado de gas noble en la cápsula */
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.12) 0%, rgba(157, 0, 255, 0.05) 100%);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    padding: 10px 24px;
+    border-radius: 30px;
+    box-shadow: 0 5px 15px rgba(0, 229, 255, 0.05);
+    transition: all 0.4s ease;
+}

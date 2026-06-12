@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cazador de Burbujas Virtual - Portal IA</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <video id="video" autoplay playsinline></video>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="sideMenu">
+        <button class="active-project">
+            🎮 Bubble Hunter
+        </button>
+        <button onclick="window.location.href='emociones/index.html'">
+            😊 Detector de Emociones
+        </button>
+        <button onclick="window.location.href='gestos/index.html'">
+            ✋ Reconocimiento de Gestos
+        </button>
+        <button onclick="window.location.href='menu/index.html'">
+            🧠 Menú IA
+        </button>
+        <button onclick="window.location.href='objetos/index.html'">
+            📦 Detector de Objetos
+        </button>
+    </div>
+
+    <div id="hud-container">
+        <div id="scoreBoard" class="hud-card">
+            Puntos: <span id="score">0</span>
+        </div>
+        
+        <div id="comboBoard" class="hud-card combo-animation">
+            Combo x1
+        </div>
+
+        <div id="levelBoard" class="hud-card">
+            Nivel 1
+        </div>
+
+        <div id="timerBoard" class="hud-card">
+            60
+        </div>
+    </div>
+
+    <audio id="popSound">
+        <source src="pop.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="gameOverScreen">
+        <h1>GAME OVER</h1>
+        <p id="finalScore">Puntaje: 0</p>
+        <button id="restartBtn">VOLVER A JUGAR</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
